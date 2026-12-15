@@ -1,6 +1,6 @@
 # detection-lab
 
-A home detection-engineering lab: **Wazuh SIEM + Sysmon** on Windows, with **6 custom detections** mapped to **MITRE ATT&CK**. Each one has a Wazuh rule, a portable Sigma rule, an attack I ran myself to trigger it, a screenshot of the alert, and false-positive notes.
+A home detection-engineering lab: **Wazuh SIEM + Sysmon** on Windows, with **6 custom detections** mapped to **MITRE ATT&CK**. Each one has a Wazuh rule, a portable Sigma rule and the attack I use to trigger it ([attack-tests.md](attack-tests.md)). The alert screenshot and false-positive notes go in as each test passes.
 
 ## Architecture
 
@@ -11,18 +11,24 @@ Windows 11 endpoint                                     Wazuh manager
 └─ PowerShell/Operational (4104)    ─┘                  └─ Dashboard: alerts + MITRE mapping
 ```
 
+## Status (15 Dec 2026)
+
+**What works and is shown in `evidence/`:** Sysmon installed and logging, the agent → manager → dashboard pipeline (after fixing a 5.5-hour clock skew), ~4,000 alerts mapped to ATT&CK, six level 12+ alerts triaged, and one false-positive tuning rule (100110) written.
+
+**What isn't tested yet:** none of the six custom detections below has fired in my lab yet. Failed logons (Event 4625) do reach Wazuh and trigger its built-in rule 60122 (seen 5 Nov in my [soc-lab-journal](https://github.com/salmansainudeen/soc-lab-journal)), but my own rule 100101 hasn't been tested on top of it.
+
 ## Detections
 
-| # | Detection | Log source | ATT&CK | Wazuh rule | Sigma | Tested |
+| # | Detection | Log source | ATT&CK | Wazuh rule | Sigma | Status |
 |---|---|---|---|---|---|---|
-| 1 | Brute force (5+ failures in 2 min, same IP) | Security 4625 | T1110.001 | 100101 | `sigma/01` | ☐ |
-| 2 | Password spray (one IP, 5+ usernames) | Security 4625 | T1110.003 | 100102 | `sigma/02` | ☐ |
-| 3 | New account / added to Administrators | Security 4720, 4732 | T1136.001, T1098 | 100103-4 | `sigma/03` | ☐ |
-| 4 | Suspicious PowerShell (encoded, IEX, download) | PowerShell 4104 | T1059.001 | 100105 | `sigma/04` | ☐ |
-| 5 | Discovery commands (whoami, net, nltest) | Sysmon 1 | T1033, T1087 | 100106 | `sigma/05` | ☐ |
-| 6 | Kerberoasting (RC4 service ticket) | Security 4769 (DC) | T1558.003 | 100107 | `sigma/06` | ☐ (AD lab) |
+| 1 | Brute force (5+ failures in 2 min, same IP) | Security 4625 | T1110.001 | 100101 | `sigma/01` | Written, not tested yet |
+| 2 | Password spray (one IP, 5+ usernames) | Security 4625 | T1110.003 | 100102 | `sigma/02` | Written, not tested yet |
+| 3 | New account / added to Administrators | Security 4720, 4732 | T1136.001, T1098 | 100103-4 | `sigma/03` | Written, not tested yet |
+| 4 | Suspicious PowerShell (encoded, IEX, download) | PowerShell 4104 | T1059.001 | 100105 | `sigma/04` | Written, not tested yet |
+| 5 | Discovery commands (whoami, net, nltest) | Sysmon 1 | T1033, T1087 | 100106 | `sigma/05` | Written, not tested yet |
+| 6 | Kerberoasting (RC4 service ticket) | Security 4769 (DC) | T1558.003 | 100107 | `sigma/06` | Written, not tested yet (needs the AD lab) |
 
-Tick each one only after the alert fires in my lab, with the screenshot saved in `evidence/`.
+A row changes to **Tested** only after the alert fires in my lab and the screenshot is saved in `evidence/`.
 
 ## Repo layout
 
@@ -35,19 +41,19 @@ evidence/               Alert screenshots + notes, one per detection
 
 ## Evidence
 
-> _For each detection: the attack command, the alert screenshot, and one line on false positives I saw._
+Rows 0 to 0c are done. Rows 1 to 6 fill in as each detection is tested: the attack command, the alert screenshot, and one line on false positives.
 
 | # | Screenshot | What I saw / false positives |
 |---|---|---|
 | 0 | [Sysmon installed](evidence/00-sysmon-installed.webp) · [Operational log](evidence/00-sysmon-operational-log.png) | Sysmon 15.22 + SwiftOnSecurity config, service Running, 7,448 events logged |
 | 0b | [Before: no results](evidence/01a-debug-no-results-clock-skew.webp) → [After: pipeline + MITRE](evidence/01-wazuh-pipeline-mitre.webp) | Agent → manager → indexer → dashboard working; ~4,000 alerts mapped to ATT&CK (Account Discovery, PowerShell, Command Shell…). Debugging note: the dashboard showed nothing until I found the Windows clock was ~5.5 h off, so every event looked like it came from the future. Fixed with time sync. |
 | 0c | [Triage: level ≥12 alerts](evidence/02-triage-level12-plus.webp) | Triaged 6 high alerts: `whoami` = benign true positive (my test); rule 92213 = false positive (PowerShell policy test file), tuned with rule 100110; rule 204 = agent queue flood after restart; rule 92058 (`sdbinst.exe`, T1546.011) = benign true positive ([full triage](evidence/03-triage-92058-sdbinst.md)): the only installed shim is Microsoft's "Application Compatibility Fix Database" in `C:\Windows\AppPatch\CustomSDB\`, installed 31 Aug 2026 for ASUS/Windows compatibility. Gap found: process command lines weren't logged for this event, so enabling command-line logging is a follow-up. |
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | Not tested yet | |
+| 2 | Not tested yet | |
+| 3 | Not tested yet | |
+| 4 | Not tested yet | |
+| 5 | Not tested yet | |
+| 6 | Not tested yet | |
 
 
 ## Tuning log
@@ -58,7 +64,11 @@ evidence/               Alert screenshots + notes, one per detection
 
 ## What I learned
 
-> _Write this after testing: what surprised you, what you tuned, what didn't fire first time and why._
+So far, from the setup and triage above (more as each detection is tested):
+
+- **Check the clock first.** The dashboard showed nothing because the Windows clock was ~5.5 hours off, so every event looked like it came from the future.
+- **A level 15 alert can be noise.** Rule 92213 fired on PowerShell's own execution-policy test file. Tuning rule 100110 silences only that exact pattern, so any other drop into Temp still alerts.
+- **Logging gaps show up in triage.** Rule 92058 had no process command line, so enabling command-line logging is a follow-up.
 
 ## How I'd explain it in an interview
 
@@ -77,4 +87,4 @@ evidence/               Alert screenshots + notes, one per detection
 **Biggest false-positive risk?** Discovery commands (rule 100106). Admins run `whoami` and `ipconfig` all day. On its own it's low severity, and it gets valuable when it chains with other alerts from the same host.
 
 ---
-_Rules written with AI assistance; I deployed them, ran every attack and documented the results myself._
+_Rules written with AI assistance. I built and run the lab; the Status table above shows exactly what has been tested._
