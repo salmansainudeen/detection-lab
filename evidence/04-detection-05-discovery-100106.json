@@ -1,0 +1,10 @@
+{
+  "_note": "Test 5 alerts, 2026-12-21, from alerts.json (compact extract). Test ran 14:07:40 AST: whoami /all, net user, systeminfo. Sysmon Event 1. Manager timestamp = AST labelled +0000; systemTime = true UTC.",
+  "alerts": [
+    {"timestamp": "2026-12-21T14:07:41.513+0000", "rule": {"id": "100106", "level": 6, "mitre": {"id": ["T1033", "T1087"], "tactic": ["Discovery"]}}, "agent": {"id": "003", "name": "vivobook"}, "id": "1797862061.20919269", "eventID": "1", "systemTime": "2026-12-21T11:07:40.0681444Z", "eventRecordID": "445908", "eventdata": {"image": "C:\\Windows\\System32\\whoami.exe", "commandLine": "whoami  /all", "user": "LAPTOP-D69HQ5QK\\salma"}},
+    {"timestamp": "2026-12-21T14:07:41.557+0000", "rule": {"id": "100106", "level": 6}, "agent": {"id": "003", "name": "vivobook"}, "id": "1797862061.20937466", "eventID": "1", "systemTime": "2026-12-21T11:07:40.1402021Z", "eventRecordID": "445910", "eventdata": {"image": "C:\\Windows\\System32\\net.exe", "commandLine": "net  user", "user": "LAPTOP-D69HQ5QK\\salma"}},
+    {"timestamp": "2026-12-21T14:07:41.588+0000", "rule": {"id": "100106", "level": 6}, "agent": {"id": "003", "name": "vivobook"}, "id": "1797862061.20948757", "eventID": "1", "systemTime": "2026-12-21T11:07:40.1553961Z", "eventRecordID": "445911", "eventdata": {"image": "C:\\Windows\\System32\\net1.exe", "commandLine": "C:\\Windows\\system32\\net1  user", "user": "LAPTOP-D69HQ5QK\\salma"}},
+    {"timestamp": "2026-12-21T14:07:41.634+0000", "rule": {"id": "100106", "level": 6}, "agent": {"id": "003", "name": "vivobook"}, "id": "1797862061.20966676", "eventID": "1", "systemTime": "2026-12-21T11:07:40.2000228Z", "eventRecordID": "445913", "eventdata": {"image": "C:\\Windows\\System32\\systeminfo.exe", "commandLine": "systeminfo", "user": "LAPTOP-D69HQ5QK\\salma"}}
+  ],
+  "noise": "100106 also fired on net.exe/net1.exe during Test 3 and cleanup ('net user labattacker <password> /add', 'net localgroup Administrators ... /add', 'net user labattacker /delete'): 8 alerts that are account changes, not discovery. The image-only match counts any net.exe use."
+}

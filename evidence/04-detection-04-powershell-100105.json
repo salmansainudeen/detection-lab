@@ -1,0 +1,14 @@
+{
+  "_note": "Test 4 alerts, 2026-12-21, from alerts.json (compact extract, scriptBlockText cut to 160 chars). Test ran 14:07:19 AST: powershell -EncodedCommand (Write-Output hello) and powershell -Command \"IEX 'Write-Output iex-test'\". Manager timestamp = AST labelled +0000; systemTime = true UTC.",
+  "alerts": [
+    {"timestamp": "2026-12-21T14:07:20.493+0000", "rule": {"id": "100105", "level": 12, "description": "detection-lab: suspicious PowerShell script block (download / encoded / IEX)", "mitre": {"id": ["T1059.001"], "tactic": ["Execution"], "technique": ["PowerShell"]}}, "agent": {"id": "003", "name": "vivobook", "ip": "192.168.255.1"}, "id": "1797862040.20869510", "eventID": "4104", "systemTime": "2026-12-21T11:07:19.9337581Z", "eventRecordID": "15786", "eventdata": {"scriptBlockText": "IEX 'Write-Output iex-test'"}},
+    {"timestamp": "2026-12-21T14:07:21.441+0000", "rule": {"id": "100105", "level": 12, "description": "detection-lab: suspicious PowerShell script block (download / encoded / IEX)", "mitre": {"id": ["T1059.001"], "tactic": ["Execution"], "technique": ["PowerShell"]}}, "agent": {"id": "003", "name": "vivobook", "ip": "192.168.255.1"}, "id": "1797862041.20904555", "eventID": "4104", "systemTime": "2026-12-21T11:07:20.0141595Z", "eventRecordID": "15787", "eventdata": {"scriptBlockText": "Write-Output iex-test"}}
+  ],
+  "missed": "The -EncodedCommand run itself logged the decoded block 'Write-Output hello', which the regex does not match: 4104 records the decoded script, not the -EncodedCommand flag. Catching encoded launches needs the process command line (Sysmon 1 / 4688), not 4104.",
+  "false_positives_example": [
+    {"timestamp": "2026-12-21T14:06:50.281+0000", "eventRecordID": "15759", "scriptBlockText": "{ function Write-Result($Json) { [System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($Json)) } $EncodedCommand = [Console]::In.ReadToEnd() if"},
+    {"timestamp": "2026-12-21T14:06:50.180+0000", "eventRecordID": "15757", "scriptBlockText": "$__claudeCodeScript = $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT; $env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT = $null; try { if ($PSVersionTable.PSVersion.Major -ge 7) {"}
+  ],
+  "false_positive_count_14_06_to_14_10": 11,
+  "caveat": "The 14:07:21 alert ('Write-Output iex-test') matched only because the test string contains 'iex' as a word (\\biex\\b). The 14:07:20 alert is the real IEX."
+}

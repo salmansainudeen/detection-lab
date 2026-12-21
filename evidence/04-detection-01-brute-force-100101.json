@@ -1,0 +1,50 @@
+{
+  "_note": "Rule 100101 alert from /var/ossec/logs/alerts/alerts.json, Wazuh manager (Docker, Arch VM), 2026-12-21. Fields copied verbatim; the long Windows 'message' text and the 4 earlier events in previous_output are trimmed (they are the same 4625 for bruteuser at 10:37:47, :49, :51, :53 UTC). Manager timestamp is AST labelled +0000 (VM clock skew); the event systemTime is true UTC.",
+  "timestamp": "2026-12-21T13:37:56.910+0000",
+  "rule": {
+    "level": 10,
+    "description": "detection-lab: possible brute force, 5+ failed logons from ::1 in 2 min",
+    "id": "100101",
+    "mitre": {"id": ["T1110.001"], "tactic": ["Credential Access"], "technique": ["Password Guessing"]},
+    "frequency": 5,
+    "firedtimes": 1,
+    "groups": ["detection_lab", "windows"]
+  },
+  "agent": {"id": "003", "name": "vivobook", "ip": "192.168.255.1"},
+  "manager": {"name": "wazuh.manager"},
+  "id": "1797860276.7192338",
+  "decoder": {"name": "windows_eventchannel"},
+  "previous_output_event_times_utc": [
+    "2026-12-21T10:37:53.3917114Z",
+    "2026-12-21T10:37:51.3735819Z",
+    "2026-12-21T10:37:49.3588726Z",
+    "2026-12-21T10:37:47.3049137Z"
+  ],
+  "data": {
+    "win": {
+      "system": {
+        "providerName": "Microsoft-Windows-Security-Auditing",
+        "eventID": "4625",
+        "systemTime": "2026-12-21T10:37:55.3960665Z",
+        "eventRecordID": "2216033",
+        "channel": "Security",
+        "computer": "LAPTOP-D69HQ5QK",
+        "severityValue": "AUDIT_FAILURE"
+      },
+      "eventdata": {
+        "subjectUserName": "salma",
+        "targetUserName": "bruteuser",
+        "targetDomainName": "LAPTOP-D69HQ5QK",
+        "status": "0xc000006d",
+        "subStatus": "0xc0000064",
+        "logonType": "2",
+        "logonProcessName": "seclogo",
+        "authenticationPackageName": "Negotiate",
+        "workstationName": "LAPTOP-D69HQ5QK",
+        "ipAddress": "::1",
+        "ipPort": "0"
+      }
+    }
+  },
+  "location": "EventChannel"
+}

@@ -1,0 +1,8 @@
+{
+  "_note": "Test 3 alerts, 2026-12-21, from alerts.json (compact extract: timestamp, rule, agent, alert id, eventID, systemTime, eventRecordID, key eventdata). Run at 14:10:00 AST after 100104 was re-parented to 60154. Manager timestamp = AST labelled +0000 (VM clock skew); systemTime = true UTC.",
+  "alerts": [
+    {"timestamp": "2026-12-21T14:10:02.191+0000", "rule": {"id": "100103", "level": 8, "description": "detection-lab: new user account created: labattacker by salma", "mitre": {"id": ["T1136.001"], "tactic": ["Persistence"], "technique": ["Local Account"]}}, "agent": {"id": "003", "name": "vivobook", "ip": "192.168.255.1"}, "id": "1797862202.21979894", "eventID": "4720", "systemTime": "2026-12-21T11:10:00.6650632Z", "eventRecordID": "2218277", "eventdata": {"targetUserName": "labattacker", "subjectUserName": "salma", "targetSid": "S-1-5-21-2293552284-1464422648-3921834791-1007"}},
+    {"timestamp": "2026-12-21T14:10:02.299+0000", "rule": {"id": "100104", "level": 12, "description": "detection-lab: account added to local Administrators by salma", "mitre": {"id": ["T1098"], "tactic": ["Persistence"], "technique": ["Account Manipulation"]}}, "agent": {"id": "003", "name": "vivobook", "ip": "192.168.255.1"}, "id": "1797862202.22007446", "eventID": "4732", "systemTime": "2026-12-21T11:10:00.7305603Z", "eventRecordID": "2218284", "eventdata": {"targetUserName": "Administrators", "subjectUserName": "salma", "memberSid": "S-1-5-21-2293552284-1464422648-3921834791-1007", "targetSid": "S-1-5-32-544"}}
+  ],
+  "earlier_run": "100103 also fired at 14:07:00.912 (eventRecordID 2218128) on the 14:06:59 run, when 100104 was still under the wrong parent (60144) and did not fire."
+}

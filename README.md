@@ -11,21 +11,21 @@ Windows 11 endpoint                                     Wazuh manager
 └─ PowerShell/Operational (4104)    ─┘                  └─ Dashboard: alerts + MITRE mapping
 ```
 
-## Status (15 Dec 2026)
+## Status (21 Dec 2026)
 
 **What works and is shown in `evidence/`:** Sysmon installed and logging, the agent → manager → dashboard pipeline (after fixing a 5.5-hour clock skew), ~4,000 alerts mapped to ATT&CK, six level 12+ alerts triaged, and one false-positive tuning rule (100110) written.
 
-**What isn't tested yet:** none of the six custom detections below has fired in my lab yet. Failed logons (Event 4625) do reach Wazuh and trigger its built-in rule 60122 (seen 5 Nov in my [soc-lab-journal](https://github.com/salmansainudeen/soc-lab-journal)), but my own rule 100101 hasn't been tested on top of it.
+**Tested 21 Dec 2026:** detections 1 to 5 (rules 100101 to 100106) fired in my lab, each with the alert JSON and a dashboard screenshot in `evidence/`. Rules 100103 to 100106 didn't fire on the first run; the fix is in the Tuning log below. **Not tested yet:** 6 (Kerberoasting), which needs the AD lab.
 
 ## Detections
 
 | # | Detection | Log source | ATT&CK | Wazuh rule | Sigma | Status |
 |---|---|---|---|---|---|---|
-| 1 | Brute force (5+ failures in 2 min, same IP) | Security 4625 | T1110.001 | 100101 | `sigma/01` | Written, not tested yet |
-| 2 | Password spray (one IP, 5+ usernames) | Security 4625 | T1110.003 | 100102 | `sigma/02` | Written, not tested yet |
-| 3 | New account / added to Administrators | Security 4720, 4732 | T1136.001, T1098 | 100103-4 | `sigma/03` | Written, not tested yet |
-| 4 | Suspicious PowerShell (encoded, IEX, download) | PowerShell 4104 | T1059.001 | 100105 | `sigma/04` | Written, not tested yet |
-| 5 | Discovery commands (whoami, net, nltest) | Sysmon 1 | T1033, T1087 | 100106 | `sigma/05` | Written, not tested yet |
+| 1 | Brute force (5+ failures in 2 min, same IP) | Security 4625 | T1110.001 | 100101 | `sigma/01` | **Tested 21 Dec 2026** |
+| 2 | Password spray (one IP, 5+ usernames) | Security 4625 | T1110.003 | 100102 | `sigma/02` | **Tested 21 Dec 2026** |
+| 3 | New account / added to Administrators | Security 4720, 4732 | T1136.001, T1098 | 100103-4 | `sigma/03` | **Tested 21 Dec 2026** |
+| 4 | Suspicious PowerShell (encoded, IEX, download) | PowerShell 4104 | T1059.001 | 100105 | `sigma/04` | **Tested 21 Dec 2026** |
+| 5 | Discovery commands (whoami, net, nltest) | Sysmon 1 | T1033, T1087 | 100106 | `sigma/05` | **Tested 21 Dec 2026** |
 | 6 | Kerberoasting (RC4 service ticket) | Security 4769 (DC) | T1558.003 | 100107 | `sigma/06` | Written, not tested yet (needs the AD lab) |
 
 A row changes to **Tested** only after the alert fires in my lab and the screenshot is saved in `evidence/`.
@@ -41,18 +41,18 @@ evidence/               Alert screenshots + notes, one per detection
 
 ## Evidence
 
-Rows 0 to 0c are done. Rows 1 to 6 fill in as each detection is tested: the attack command, the alert screenshot, and one line on false positives.
+Rows 0 to 5 are done. Row 6 fills in as each detection is tested: the attack command, the alert screenshot, and one line on false positives.
 
 | # | Screenshot | What I saw / false positives |
 |---|---|---|
 | 0 | [Sysmon installed](evidence/00-sysmon-installed.webp) · [Operational log](evidence/00-sysmon-operational-log.png) | Sysmon 15.22 + SwiftOnSecurity config, service Running, 7,448 events logged |
 | 0b | [Before: no results](evidence/01a-debug-no-results-clock-skew.webp) → [After: pipeline + MITRE](evidence/01-wazuh-pipeline-mitre.webp) | Agent → manager → indexer → dashboard working; ~4,000 alerts mapped to ATT&CK (Account Discovery, PowerShell, Command Shell…). Debugging note: the dashboard showed nothing until I found the Windows clock was ~5.5 h off, so every event looked like it came from the future. Fixed with time sync. |
 | 0c | [Triage: level ≥12 alerts](evidence/02-triage-level12-plus.webp) | Triaged 6 high alerts: `whoami` = benign true positive (my test); rule 92213 = false positive (PowerShell policy test file), tuned with rule 100110; rule 204 = agent queue flood after restart; rule 92058 (`sdbinst.exe`, T1546.011) = benign true positive ([full triage](evidence/03-triage-92058-sdbinst.md)): the only installed shim is Microsoft's "Application Compatibility Fix Database" in `C:\Windows\AppPatch\CustomSDB\`, installed 31 Aug 2026 for ASUS/Windows compatibility. Gap found: process command lines weren't logged for this event, so enabling command-line logging is a follow-up. |
-| 1 | Not tested yet | |
-| 2 | Not tested yet | |
-| 3 | Not tested yet | |
-| 4 | Not tested yet | |
-| 5 | Not tested yet | |
+| 1 | [Event](evidence/04-detection-01-brute-force-a-eventdata.png) · [Rule](evidence/04-detection-01-brute-force-b-rule.png) · [JSON](evidence/04-detection-01-brute-force-100101.json) | 6 failed `runas`-style logons as a non-existent user in 10 s. 100101 fired ~1.5 s after the 5th failure. `ipAddress` was `::1` (local seclogon logon, type 2), which is what `same_field` groups on. |
+| 2 | [Event](evidence/04-detection-02-password-spray-a-eventdata.png) · [Rule](evidence/04-detection-02-password-spray-b-rule.png) · [JSON](evidence/04-detection-02-password-spray-100102.json) | One failure each for 5 users. 100102 fired on the **4th** user: a failure from test 1 was still inside the 10-min window, so brute force then spray from one source merge. 100101 did not fire on the spray. |
+| 3 | [4720 event](evidence/04-detection-03-new-user-a-eventdata.png) · [100103](evidence/04-detection-03-new-user-b-rule.png) · [4732 event](evidence/04-detection-04-admin-group-add-a-eventdata.png) · [100104](evidence/04-detection-04-admin-group-add-b-rule.png) · [JSON](evidence/04-detection-03-new-admin-100103-100104.json) | `net user` + `net localgroup Administrators`, account deleted after. Both fired ~2 s later, after re-parenting (see Tuning log). Side finding: Sysmon logged the password from the `net user ... /add` command line, so command-line passwords end up in the SIEM. |
+| 4 | [Event](evidence/04-detection-05-powershell-iex-a-eventdata.png) · [Rule](evidence/04-detection-05-powershell-iex-b-rule.png) · [JSON](evidence/04-detection-04-powershell-100105.json) | `IEX` caught. `-EncodedCommand` **missed**: 4104 logs the decoded script, not the flag. **Noisy:** 11 false positives in 4 min from an automation tool's PowerShell wrapper (`ToBase64String`, `$EncodedCommand`). |
+| 5 | [Event](evidence/04-detection-06-discovery-a-eventdata.png) · [Rule](evidence/04-detection-06-discovery-b-rule.png) · [JSON](evidence/04-detection-05-discovery-100106.json) | `whoami /all`, `net user`, `systeminfo` all fired. **Noisy:** also fired 8× on `net user ... /add` and `/delete` (account changes, not discovery), because it matches the image only. |
 | 6 | Not tested yet | |
 
 
@@ -61,6 +61,9 @@ Rows 0 to 0c are done. Rows 1 to 6 fill in as each detection is tested: the atta
 | Date | Noisy rule | Root cause | Fix |
 |---|---|---|---|
 | 25 Nov 2026 | 92213 (level 15): "Executable file dropped in folder commonly used by malware" | PowerShell writes `__PSScriptPolicyTest_<random>.ps1` to `%TEMP%` at every start to test the execution policy. **False positive.** | Child rule **100110** (level 0) silences only that exact filename pattern written by `powershell.exe`/`pwsh.exe`. Any other drop into Temp still fires at level 15. |
+| 21 Dec 2026 | 100103 to 100106 (never fired) | Stand-alone rules (`<decoded_as>`) are never checked: Wazuh evaluates rules as a tree and its built-in Windows rules claim the events first. | Made each a child of the deepest built-in rule for its event: 100103 → 60109, 100104 → **60154** (60144 wasn't deep enough: its child 60154 took the event), 100105 → 91802, 100106 → 61603. All fire. |
+| 21 Dec 2026 | 100105 | Matches automation wrappers that build Base64 / `$EncodedCommand`; misses real `-EncodedCommand` launches. | Open: catch `-EncodedCommand` on the Sysmon 1 command line instead; whitelist known admin tooling. |
+| 21 Dec 2026 | 100106 | Image-only match counts every `net.exe` use. | Open: require a discovery command line (e.g. `net user` without `/add`/`/delete`). |
 
 ## What I learned
 

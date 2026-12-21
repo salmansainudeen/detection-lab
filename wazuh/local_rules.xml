@@ -31,7 +31,7 @@
 
   <!-- 3a. New local user account created (4720). -->
   <rule id="100103" level="8">
-    <decoded_as>windows_eventchannel</decoded_as>
+    <if_sid>60109</if_sid>
     <field name="win.system.eventID">^4720$</field>
     <description>detection-lab: new user account created: $(win.eventdata.targetUserName) by $(win.eventdata.subjectUserName)</description>
     <mitre><id>T1136.001</id></mitre>
@@ -39,7 +39,7 @@
 
   <!-- 3b. User added to the local Administrators group (4732). Higher level: this is privilege. -->
   <rule id="100104" level="12">
-    <decoded_as>windows_eventchannel</decoded_as>
+    <if_sid>60154</if_sid>
     <field name="win.system.eventID">^4732$</field>
     <field name="win.eventdata.targetUserName">^Administrators$</field>
     <description>detection-lab: account added to local Administrators by $(win.eventdata.subjectUserName)</description>
@@ -48,7 +48,7 @@
 
   <!-- 4. Suspicious PowerShell script block (4104): download cradles, encoded commands, IEX. -->
   <rule id="100105" level="12">
-    <decoded_as>windows_eventchannel</decoded_as>
+    <if_sid>91802</if_sid>
     <field name="win.system.eventID">^4104$</field>
     <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(downloadstring|downloadfile|invoke-expression|\biex\b|frombase64string|-encodedcommand|net\.webclient|invoke-webrequest.+\|\s*iex)</field>
     <description>detection-lab: suspicious PowerShell script block (download / encoded / IEX)</description>
@@ -57,7 +57,7 @@
 
   <!-- 5. Discovery commands seen by Sysmon process creation (Event ID 1). -->
   <rule id="100106" level="6">
-    <decoded_as>windows_eventchannel</decoded_as>
+    <if_sid>61603</if_sid>
     <field name="win.system.channel">^Microsoft-Windows-Sysmon/Operational$</field>
     <field name="win.system.eventID">^1$</field>
     <field name="win.eventdata.image" type="pcre2">(?i)\\(whoami|net1?|nltest|systeminfo|ipconfig|quser|tasklist)\.exe$</field>
