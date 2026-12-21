@@ -67,11 +67,17 @@ Rows 0 to 5 are done. Row 6 fills in as each detection is tested: the attack com
 
 ## What I learned
 
-So far, from the setup and triage above (more as each detection is tested):
+From the setup, the triage and testing detections 1 to 5:
 
 - **Check the clock first.** The dashboard showed nothing because the Windows clock was ~5.5 hours off, so every event looked like it came from the future.
 - **A level 15 alert can be noise.** Rule 92213 fired on PowerShell's own execution-policy test file. Tuning rule 100110 silences only that exact pattern, so any other drop into Temp still alerts.
 - **Logging gaps show up in triage.** Rule 92058 had no process command line, so enabling command-line logging is a follow-up.
+- **A rule that never fires looks exactly like a quiet network.** Four of my rules were silently never checked. Only running the attack proved it.
+- **Wazuh rules are a tree.** A custom rule has to sit under the most specific built-in rule for its event, or the built-in rule takes the event first.
+- **Brute force and spray overlap.** Failures from the brute-force test were still in the spray rule's time window, so it fired one user early.
+- **Know what the log actually records.** Event 4104 stores the decoded script, so a rule looking for `-EncodedCommand` there will never see it.
+- **Every rule needs tuning after its first run.** The PowerShell rule flagged admin automation, and the discovery rule flagged account changes.
+- **Command lines leak secrets.** The password typed in `net user ... /add` showed up in the SIEM.
 
 ## How I'd explain it in an interview
 
