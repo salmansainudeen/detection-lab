@@ -32,4 +32,5 @@ Microsoft Windows Application Compatibility Fix Database   C:\Windows\AppPatch\C
 
 ## Gap / follow-up
 - Process command lines weren't captured for this event. Enable "Include command line in process creation events" (Group Policy) so the next triage doesn't need a registry hunt.
+- **Fixed 21 Dec 2026:** `ProcessCreationIncludeCmdLine_Enabled = 1` + Process Creation auditing on. Checked: a 4688 for `whoami.exe` now carries `CommandLine` (`"C:\Windows\system32\whoami.exe"`), and Sysmon Event 1 command lines reach Wazuh (see detection 5 evidence).
 - Caveat: an attacker with admin rights could fake a description, which is why location, date and covered programs were all checked, not just the name.

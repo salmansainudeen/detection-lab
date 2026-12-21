@@ -47,7 +47,7 @@ Rows 0 to 5 are done. Row 6 fills in as each detection is tested: the attack com
 |---|---|---|
 | 0 | [Sysmon installed](evidence/00-sysmon-installed.webp) · [Operational log](evidence/00-sysmon-operational-log.png) | Sysmon 15.22 + SwiftOnSecurity config, service Running, 7,448 events logged |
 | 0b | [Before: no results](evidence/01a-debug-no-results-clock-skew.webp) → [After: pipeline + MITRE](evidence/01-wazuh-pipeline-mitre.webp) | Agent → manager → indexer → dashboard working; ~4,000 alerts mapped to ATT&CK (Account Discovery, PowerShell, Command Shell…). Debugging note: the dashboard showed nothing until I found the Windows clock was ~5.5 h off, so every event looked like it came from the future. Fixed with time sync. |
-| 0c | [Triage: level ≥12 alerts](evidence/02-triage-level12-plus.webp) | Triaged 6 high alerts: `whoami` = benign true positive (my test); rule 92213 = false positive (PowerShell policy test file), tuned with rule 100110; rule 204 = agent queue flood after restart; rule 92058 (`sdbinst.exe`, T1546.011) = benign true positive ([full triage](evidence/03-triage-92058-sdbinst.md)): the only installed shim is Microsoft's "Application Compatibility Fix Database" in `C:\Windows\AppPatch\CustomSDB\`, installed 31 Aug 2026 for ASUS/Windows compatibility. Gap found: process command lines weren't logged for this event, so enabling command-line logging is a follow-up. |
+| 0c | [Triage: level ≥12 alerts](evidence/02-triage-level12-plus.webp) | Triaged 6 high alerts: `whoami` = benign true positive (my test); rule 92213 = false positive (PowerShell policy test file), tuned with rule 100110; rule 204 = agent queue flood after restart; rule 92058 (`sdbinst.exe`, T1546.011) = benign true positive ([full triage](evidence/03-triage-92058-sdbinst.md)): the only installed shim is Microsoft's "Application Compatibility Fix Database" in `C:\Windows\AppPatch\CustomSDB\`, installed 31 Aug 2026 for ASUS/Windows compatibility. Gap found: process command lines weren't logged for this event. **Fixed 21 Dec 2026:** command-line logging on; 4688 now carries the command line. |
 | 1 | [Event](evidence/04-detection-01-brute-force-a-eventdata.png) · [Rule](evidence/04-detection-01-brute-force-b-rule.png) · [JSON](evidence/04-detection-01-brute-force-100101.json) | 6 failed `runas`-style logons as a non-existent user in 10 s. 100101 fired ~1.5 s after the 5th failure. `ipAddress` was `::1` (local seclogon logon, type 2), which is what `same_field` groups on. |
 | 2 | [Event](evidence/04-detection-02-password-spray-a-eventdata.png) · [Rule](evidence/04-detection-02-password-spray-b-rule.png) · [JSON](evidence/04-detection-02-password-spray-100102.json) | One failure each for 5 users. 100102 fired on the **4th** user: a failure from test 1 was still inside the 10-min window, so brute force then spray from one source merge. 100101 did not fire on the spray. |
 | 3 | [4720 event](evidence/04-detection-03-new-user-a-eventdata.png) · [100103](evidence/04-detection-03-new-user-b-rule.png) · [4732 event](evidence/04-detection-04-admin-group-add-a-eventdata.png) · [100104](evidence/04-detection-04-admin-group-add-b-rule.png) · [JSON](evidence/04-detection-03-new-admin-100103-100104.json) | `net user` + `net localgroup Administrators`, account deleted after. Both fired ~2 s later, after re-parenting (see Tuning log). Side finding: Sysmon logged the password from the `net user ... /add` command line, so command-line passwords end up in the SIEM. |
@@ -65,13 +65,25 @@ Rows 0 to 5 are done. Row 6 fills in as each detection is tested: the attack com
 | 21 Dec 2026 | 100105 | Matches automation wrappers that build Base64 / `$EncodedCommand`; misses real `-EncodedCommand` launches. | Open: catch `-EncodedCommand` on the Sysmon 1 command line instead; whitelist known admin tooling. |
 | 21 Dec 2026 | 100106 | Image-only match counts every `net.exe` use. | Open: require a discovery command line (e.g. `net user` without `/add`/`/delete`). |
 
+## Sigma conversion check (21 Dec 2026)
+
+All 6 Sigma rules convert to Splunk SPL without errors (`sigma convert -t splunk -p splunk_windows sigma/*.yml`, sigma-cli 1.0.6 / pySigma 0.11.23 / Splunk backend 1.1.3). Example, rule 05:
+
+```
+source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 Image IN ("*\\whoami.exe", "*\\net.exe", "*\\net1.exe", "*\\nltest.exe", "*\\systeminfo.exe")
+```
+
+What the check showed:
+- **The Sigma rules are the base search only.** Rules 01 and 02 match single 4625 events; the "5 in 2 min" and "5 distinct users" logic lives in Wazuh rules 100101/100102. In Splunk you'd add it yourself, e.g. `| bin _time span=2m | stats count by _time, IpAddress | where count >= 5`.
+- **Rule 02 filters `LogonType IN (3, 10)`** (network / RDP). My lab test used local logons (type 2), so the Sigma version would not have matched it. That's intended for real sprays, but it means the Wazuh test doesn't prove the Sigma rule.
+
 ## What I learned
 
 From the setup, the triage and testing detections 1 to 5:
 
 - **Check the clock first.** The dashboard showed nothing because the Windows clock was ~5.5 hours off, so every event looked like it came from the future.
 - **A level 15 alert can be noise.** Rule 92213 fired on PowerShell's own execution-policy test file. Tuning rule 100110 silences only that exact pattern, so any other drop into Temp still alerts.
-- **Logging gaps show up in triage.** Rule 92058 had no process command line, so enabling command-line logging is a follow-up.
+- **Logging gaps show up in triage.** Rule 92058 had no process command line, so I turned on command-line logging (fixed 21 Dec).
 - **A rule that never fires looks exactly like a quiet network.** Four of my rules were silently never checked. Only running the attack proved it.
 - **Wazuh rules are a tree.** A custom rule has to sit under the most specific built-in rule for its event, or the built-in rule takes the event first.
 - **Brute force and spray overlap.** Failures from the brute-force test were still in the spray rule's time window, so it fired one user early.
