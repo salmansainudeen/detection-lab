@@ -67,8 +67,14 @@
 
   <!-- 6. Kerberoasting: service ticket requested with RC4 encryption (4769, type 0x17). -->
   <!-- Needs a domain controller (AD lab). Excludes machine accounts ending in $. -->
+  <!-- FIX (prepared, UNTESTED — needs the AD lab to confirm it fires): a stand-alone rule using
+       <decoded_as> is the same pattern the tuning log above says was never checked for 100103-100106,
+       because the built-in Windows rules claim the event first. So this is re-parented like those.
+       60109 is the generic Windows-event parent that worked for 100103; when you test 4769 in the AD
+       lab, confirm it fires and, if a deeper built-in rule claims 4769 first, re-parent to that one
+       (100104 needed 60154, not 60144, for the same reason). -->
   <rule id="100107" level="12">
-    <decoded_as>windows_eventchannel</decoded_as>
+    <if_sid>60109</if_sid>
     <field name="win.system.eventID">^4769$</field>
     <field name="win.eventdata.ticketEncryptionType">^0x17$</field>
     <field name="win.eventdata.serviceName" negate="yes">\$$</field>
@@ -77,14 +83,14 @@
   </rule>
 
   <!-- TUNING (25 Nov): rule 92213 (level 15, "executable dropped in malware folder") fired every time
-       PowerShell started. PowerShell writes __PSScriptPolicyTest_<8>.<3>.ps1 to %TEMP% to test the
-       execution policy, then deletes it. Silence ONLY that exact pattern written by powershell/pwsh;
+       PowerShell started. PowerShell writes __PSScriptPolicyTest_<8>.<3>.ps1 to %TEMP% to test whether AppLocker
+       allows it to run a script, then deletes it. Silence ONLY that exact pattern written by powershell/pwsh;
        any other file dropped into Temp still alerts at level 15. -->
   <rule id="100110" level="0">
     <if_sid>92213</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
     <field name="win.eventdata.targetFilename" type="pcre2">(?i)\\AppData\\Local\\Temp\\__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.ps1$</field>
-    <description>detection-lab tuning: PowerShell execution-policy test file (benign)</description>
+    <description>detection-lab tuning: PowerShell AppLocker policy-test file (benign)</description>
   </rule>
 
 </group>
